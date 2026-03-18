@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Servicio de Traslados CDMX</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --ink:     #0f1a0f;
+    --paper:   #f5f0e8;
+    --sage:    #3a6b35;
+    --sage-lt: #5a9a52;
+    --gold:    #c8973a;
+    --gold-lt: #e8b85a;
+    --cream:   #faf6ee;
+    --rule:    #2a4a26;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Texture overlay ─────────────────────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0;
+  }
+
+  .page {
+    position: relative; z-index: 1;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 48px 28px 64px;
+  }
+
+  /* ── Header ──────────────────────────────────────────────────── */
+  .header {
+    text-align: center;
+    margin-bottom: 40px;
+    animation: fadeDown .7s ease both;
+  }
+
+  .eyebrow {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--sage-lt);
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2rem, 7vw, 3rem);
+    line-height: 1.1;
+    color: var(--rule);
+    margin-bottom: 10px;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--gold);
+  }
+
+  .subtitle {
+    font-size: 14px;
+    font-weight: 300;
+    color: #5a6b58;
+    letter-spacing: .01em;
+  }
+
+  /* ── Divider ─────────────────────────────────────────────────── */
+  .divider {
+    display: flex; align-items: center; gap: 12px;
+    margin: 28px 0;
+  }
+  .divider::before, .divider::after {
+    content: ''; flex: 1;
+    height: 1px; background: var(--sage);
+    opacity: .3;
+  }
+  .divider-icon {
+    font-size: 18px; opacity: .6;
+  }
+
+  /* ── Tariff grid ─────────────────────────────────────────────── */
+  .section-label {
+    font-size: 10px; font-weight: 600;
+    letter-spacing: .2em; text-transform: uppercase;
+    color: var(--sage-lt); margin-bottom: 16px;
+    animation: fadeUp .6s .15s ease both;
+  }
+
+  .tariff-grid {
+    display: flex; flex-direction: column; gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .tariff-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 13px 18px;
+    background: var(--cream);
+    border: 1px solid rgba(58,107,53,.13);
+    border-radius: 10px;
+    transition: transform .18s ease, box-shadow .18s ease;
+    animation: fadeUp .5s ease both;
+  }
+  .tariff-row:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 22px rgba(58,107,53,.1);
+  }
+
+  .route { display: flex; flex-direction: column; gap: 2px; }
+
+  .route-main {
+    font-size: 14px; font-weight: 500;
+    color: var(--ink); line-height: 1.3;
+  }
+
+  .route-note {
+    font-size: 11px; font-weight: 300;
+    color: #7a8a78; font-style: italic;
+  }
+
+  .price-block { text-align: right; }
+
+  .price-new {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    color: var(--sage);
+    line-height: 1;
+  }
+
+  .price-old {
+    font-size: 11px; font-weight: 300;
+    color: #9aaa98;
+    text-decoration: line-through;
+  }
+
+  .badge-special {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 2px 8px;
+    background: rgba(200,151,58,.15);
+    border: 1px solid rgba(200,151,58,.35);
+    border-radius: 20px;
+    font-size: 10px; font-weight: 600;
+    color: var(--gold);
+    letter-spacing: .04em;
+  }
+
+  /* ── Note box ────────────────────────────────────────────────── */
+  .note-box {
+    background: rgba(58,107,53,.06);
+    border-left: 3px solid var(--sage-lt);
+    border-radius: 0 8px 8px 0;
+    padding: 12px 16px;
+    font-size: 12px; font-weight: 300;
+    color: #4a6048;
+    line-height: 1.6;
+    margin: 20px 0 32px;
+    animation: fadeUp .6s .3s ease both;
+  }
+
+  /* ── QR Section ──────────────────────────────────────────────── */
+  .qr-section {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 20px;
+    background: var(--rule);
+    border-radius: 20px;
+    padding: 36px 28px;
+    animation: fadeUp .6s .4s ease both;
+  }
+
+  .qr-heading {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.4rem;
+    color: var(--paper);
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  .qr-heading em { color: var(--gold-lt); font-style: italic; }
+
+  .qr-wrap {
+    background: #fff;
+    padding: 16px;
+    border-radius: 14px;
+    box-shadow: 0 0 0 6px rgba(200,151,58,.25);
+  }
+
+  #qrcode canvas, #qrcode img { display: block; border-radius: 4px; }
+
+  .qr-sub {
+    font-size: 12px; font-weight: 300;
+    color: rgba(245,240,232,.6);
+    text-align: center; letter-spacing: .03em;
+  }
+
+  /* ── WhatsApp button ─────────────────────────────────────────── */
+  .wa-btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 14px 28px;
+    background: #25D366;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 50px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 600;
+    letter-spacing: .01em;
+    box-shadow: 0 4px 20px rgba(37,211,102,.4);
+    transition: transform .2s, box-shadow .2s;
+  }
+  .wa-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(37,211,102,.5);
+  }
+  .wa-icon { font-size: 20px; }
+
+  /* ── Footer ──────────────────────────────────────────────────── */
+  .footer {
+    text-align: center;
+    margin-top: 40px;
+    font-size: 11px; font-weight: 300;
+    color: #8a9a88;
+    letter-spacing: .04em;
+    animation: fadeUp .5s .55s ease both;
+  }
+
+  /* ── Animations ──────────────────────────────────────────────── */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .tariff-row:nth-child(1)  { animation-delay: .05s }
+  .tariff-row:nth-child(2)  { animation-delay: .10s }
+  .tariff-row:nth-child(3)  { animation-delay: .15s }
+  .tariff-row:nth-child(4)  { animation-delay: .20s }
+  .tariff-row:nth-child(5)  { animation-delay: .25s }
+  .tariff-row:nth-child(6)  { animation-delay: .30s }
+  .tariff-row:nth-child(7)  { animation-delay: .35s }
+  .tariff-row:nth-child(8)  { animation-delay: .40s }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <p class="eyebrow">Servicio privado de traslados</p>
+    <h1>Viajes <em>seguros</em><br>en CDMX</h1>
+    <p class="subtitle">Precios fijos · Sin sorpresas · Coordinación por WhatsApp</p>
+  </div>
+
+  <!-- Tarifas -->
+  <p class="section-label">Tarifas vigentes (IVA incluido)</p>
+
+  <div class="tariff-grid" id="tariffGrid"></div>
+
+  <div class="note-box">
+    ℹ️ Los precios mostrados son <strong>fijos y definitivos</strong>. No se modifican por tráfico ni horario de alta demanda. Cualquier desplazamiento dentro de CDMX aplica la misma tarifa. Servicios fuera de límites deben cotizarse por separado.
+  </div>
+
+  <!-- QR + WhatsApp -->
+  <div class="qr-section">
+    <p class="qr-heading">¿Listo para coordinar<br>tu <em>traslado</em>?</p>
+    <div class="qr-wrap">
+      <div id="qrcode"></div>
+    </div>
+    <p class="qr-sub">Escanea el código o toca el botón para abrir WhatsApp</p>
+    <a class="wa-btn" id="waLink" href="#" target="_blank">
+      <span class="wa-icon">💬</span>
+      Coordinar por WhatsApp
+    </a>
+  </div>
+
+  <div class="footer">
+    Ciudad de México &nbsp;·&nbsp; Servicio privado &nbsp;·&nbsp; +52 56 4000 5602
+  </div>
+
+</div>
+
+<script>
+  // ── Datos base y cálculo +35% ──────────────────────────────────────────────
+  const BASE = [
+    { route: "Terminal 1 → Narvarte",              base: 400  },
+    { route: "Terminal 2 → Narvarte",              base: 400  },
+    { route: "AIFA → Narvarte",                    base: 700  },
+    { route: "Narvarte → Coyoacán",                base: 400  },
+    { route: "Narvarte → Polanco",                 base: 400  },
+    { route: "Narvarte → Xochimilco",              base: 1200, note: "Espera incluida" },
+    { route: "Narvarte → Pirámides de Teotihuacán",base: 1900, note: "Peaje + espera incluidos", special: true },
+  ];
+
+  const FACTOR = 1.35;
+  const fmt = n => "$" + Math.round(n).toLocaleString("es-MX");
+
+  // ── Render tarifas ─────────────────────────────────────────────────────────
+  const grid = document.getElementById("tariffGrid");
+  BASE.forEach(t => {
+    const final = t.base * FACTOR;
+    const row = document.createElement("div");
+    row.className = "tariff-row";
+    row.innerHTML = `
+      <div class="route">
+        <span class="route-main">${t.route}</span>
+        ${t.note ? `<span class="route-note">${t.note}</span>` : ""}
+        ${t.special ? `<span class="badge-special">Servicio especial</span>` : ""}
+      </div>
+      <div class="price-block">
+        <div class="price-new">${fmt(final)}</div>
+      </div>`;
+    grid.appendChild(row);
+  });
+
+  // ── WhatsApp link ──────────────────────────────────────────────────────────
+  const phone   = "525640005602";
+  const message = encodeURIComponent("Hola, me gustaría coordinar un traslado. ¿Podría darme más información?");
+  const waUrl   = `https://wa.me/${phone}?text=${message}`;
+
+  document.getElementById("waLink").href = waUrl;
+
+  // ── QR Code ────────────────────────────────────────────────────────────────
+  new QRCode(document.getElementById("qrcode"), {
+    text: waUrl,
+    width: 200,
+    height: 200,
+    colorDark: "#0f1a0f",
+    colorLight: "#ffffff",
+    correctLevel: QRCode.CorrectLevel.H
+  });
+</script>
+</body>
+</html>
